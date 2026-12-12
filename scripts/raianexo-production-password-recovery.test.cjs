@@ -103,10 +103,46 @@ test('send requires approved HTTPS production origin and Resend provider', () =>
     { RESEND_API_KEY: '' },
     { RESEND_FROM_EMAIL: '' },
     { RESEND_FROM_EMAIL: 'onboarding@resend.dev' },
+    { RESEND_FROM_EMAIL: 'onboarding@resend.dev', RAIANEXO_RESEND_OWNER_EMAIL: 'another@example.invalid' },
   ]) {
     assert.throws(() => assertRecoveryDispatch({ ...base, ...patch }, ['--send']));
   }
   assert.equal(assertRecoveryDispatch(base, ['--send']).operation, 'send');
+});
+
+test('Resend onboarding sender requires exact account-owner and admin email', async () => {
+  const sample = {
+    ...env('send'),
+    RESEND_FROM_EMAIL: 'onboarding@resend.dev',
+    RAIANEXO_RESEND_OWNER_EMAIL: 'Admin@Example.Invalid',
+  };
+  assert.equal(assertRecoveryDispatch(sample, ['--send']).email, 'admin@example.invalid');
+  const f = fake();
+  const result = await performRecovery({
+    env: sample, args: ['--send'], prisma: f.db, inspect: f.inspect,
+    actions: f.actions, mail: f.mail,
+  });
+  assert.deepEqual(result, { inspected: true, sent: true });
+  assert.equal(f.calls.issued, 1);
+  assert.equal(f.calls.delivered, 1);
+});
+
+test('test sender cannot deliver to different Neon identity even with owner configured', async () => {
+  const sample = {
+    ...env('send'),
+    RESEND_FROM_EMAIL: 'onboarding@resend.dev',
+    RAIANEXO_RESEND_OWNER_EMAIL: 'admin@example.invalid',
+  };
+  const f = fake();
+  f.db.localAuthIdentity.findUnique = async () => ({
+    ...f.identity, email: 'other@example.invalid',
+  });
+  await assert.rejects(() => performRecovery({
+    env: sample, args: ['--send'], prisma: f.db, inspect: f.inspect,
+    actions: f.actions, mail: f.mail,
+  }));
+  assert.equal(f.calls.issued, 0);
+  assert.equal(f.calls.delivered, 0);
 });
 
 test('inspect only checks identity and NEVER generates a token or sends mail', async () => {
