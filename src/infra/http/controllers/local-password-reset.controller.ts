@@ -4,6 +4,7 @@ import { LocalAuthActionTokensService } from '@/infra/auth/local-auth-action-tok
 import { LocalPasswordResetService } from '@/infra/auth/local-password-reset.service';
 import { LocalPasswordResetOriginGuard } from '@/infra/auth/local-password-reset-origin.guard';
 import { LocalPasswordResetRolloutGuard } from '@/infra/auth/local-password-reset-rollout.guard';
+import { LocalPasswordResetConfirmRolloutGuard } from '@/infra/auth/local-password-reset-confirm-rollout.guard';
 import { PublicAuthRateLimitGuard } from '@/infra/auth/public-auth-rate-limit.guard';
 import {
   confirmLocalPasswordResetSchema,
@@ -39,7 +40,7 @@ export class LocalPasswordResetController {
   @Post('confirm')
   @Header('Cache-Control', 'no-store')
   @UseGuards(
-    LocalPasswordResetRolloutGuard,
+    LocalPasswordResetConfirmRolloutGuard,
     LocalPasswordResetOriginGuard,
     PublicAuthRateLimitGuard,
   )

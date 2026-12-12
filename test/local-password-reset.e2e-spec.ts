@@ -12,6 +12,7 @@ describe('Staged local password reset HTTP (e2e)', () => {
   const keys = [
     'SWIMFLOW_LOCAL_PASSWORD_RESET_API_ENABLED',
     'SWIMFLOW_LOCAL_PASSWORD_RESET_ENABLED',
+    'SWIMFLOW_LOCAL_PASSWORD_RESET_CONFIRM_ENABLED',
   ] as const;
   const previous = keys.map((key) => process.env[key]);
   const origin = 'http://localhost:8080';
@@ -73,6 +74,55 @@ describe('Staged local password reset HTTP (e2e)', () => {
       .send(requestBody)
       .expect(503);
     expect(issue).not.toHaveBeenCalled();
+    expect(redeem).not.toHaveBeenCalled();
+  });
+
+  it('manual GitHub token confirmation works while public reset requests are disabled', async () => {
+    process.env.SWIMFLOW_LOCAL_PASSWORD_RESET_CONFIRM_ENABLED = 'true';
+
+    await request(app.getHttpServer())
+      .post(requestPath)
+      .set('Origin', origin)
+      .send(requestBody)
+      .expect(503);
+
+    const result = await request(app.getHttpServer())
+      .post(confirmPath)
+      .set('Origin', origin)
+      .send(confirmBody)
+      .expect(201)
+      .expect('Cache-Control', 'no-store');
+
+    expect(result.body).toEqual({ data: { success: true } });
+    expect(result.headers['set-cookie']).toBeUndefined();
+    expect(issue).not.toHaveBeenCalled();
+    expect(redeem).toHaveBeenCalledWith(
+      confirmBody.token,
+      'PASSWORD_RESET',
+      confirmBody.password,
+    );
+  });
+
+  it('manual confirmation still rejects missing or untrusted Origin', async () => {
+    process.env.SWIMFLOW_LOCAL_PASSWORD_RESET_CONFIRM_ENABLED = 'true';
+    await request(app.getHttpServer())
+      .post(confirmPath)
+      .send(confirmBody)
+      .expect(403);
+    await request(app.getHttpServer())
+      .post(confirmPath)
+      .set('Origin', 'https://swim-flow-dash-staging.vercel.app')
+      .send(confirmBody)
+      .expect(403);
+    expect(redeem).not.toHaveBeenCalled();
+  });
+
+  it('disabled manual confirmation cannot redeem without full recovery rollout', async () => {
+    await request(app.getHttpServer())
+      .post(confirmPath)
+      .set('Origin', origin)
+      .send(confirmBody)
+      .expect(503);
     expect(redeem).not.toHaveBeenCalled();
   });
 
