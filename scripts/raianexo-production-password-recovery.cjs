@@ -47,7 +47,8 @@ function assertRecoveryDispatch(env, args) {
         env.API_CORS_ORIGIN !== APP_ORIGIN ||
         !env.RESEND_API_KEY ||
         !env.RESEND_FROM_EMAIL ||
-        env.RESEND_FROM_EMAIL.trim().toLowerCase() === 'onboarding@resend.dev') {
+        (env.RESEND_FROM_EMAIL.trim().toLowerCase() === 'onboarding@resend.dev' &&
+          (env.RAIANEXO_RESEND_OWNER_EMAIL || '').trim().toLowerCase() !== email)) {
       throw new Error('Production-only recovery mail configuration required.');
     }
   }
