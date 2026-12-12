@@ -92,6 +92,8 @@ jobs:
         run: npm test --prefix blob-broker
       - name: Guarded first admin bootstrap tests
         run: npm run bootstrap:first-admin:test
+      - name: Guard manual production password recovery without secrets
+        run: node --test scripts/raianexo-production-password-recovery.test.cjs
       - name: Resend isolated delivery tests (network mocked, no account access)
         run: npm run resend:smoke:test
       - run: npm run test:unit
