@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { parseCorsOrigins } from '@/infra/http/cors/cors.config';
 
 export interface PasswordResetEmail {
   to: string;
@@ -56,6 +57,14 @@ export class ResendPasswordResetMailSender extends PasswordResetMailSender {
       origin.hash
     ) {
       throw new ServiceUnavailableException('Application origin must be HTTPS');
+    }
+    // Recovery links must target an origin already authorized by this API.
+    // In particular, a production sender must not link to the staging dashboard.
+    const allowedOrigins = parseCorsOrigins(process.env.API_CORS_ORIGIN ?? '');
+    if (!allowedOrigins.includes(origin.origin)) {
+      throw new ServiceUnavailableException(
+        'Password reset application origin is not allowed',
+      );
     }
     return { apiKey, from, appOrigin: origin.origin };
   }

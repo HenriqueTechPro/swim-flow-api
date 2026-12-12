@@ -7,6 +7,7 @@ describe('ResendPasswordResetMailSender', () => {
     'RESEND_API_KEY',
     'RESEND_FROM_EMAIL',
     'SWIMFLOW_AUTH_APP_ORIGIN',
+    'API_CORS_ORIGIN',
   ] as const;
   const previous = Object.fromEntries(
     keys.map((key) => [key, process.env[key]]),
@@ -20,6 +21,7 @@ describe('ResendPasswordResetMailSender', () => {
     process.env.RESEND_API_KEY = 'not-a-real-key';
     process.env.RESEND_FROM_EMAIL = 'no-reply@example.invalid';
     process.env.SWIMFLOW_AUTH_APP_ORIGIN = 'https://swimflow.example.invalid';
+    process.env.API_CORS_ORIGIN = 'https://swimflow.example.invalid';
   });
 
   afterEach(() => {
@@ -61,6 +63,25 @@ describe('ResendPasswordResetMailSender', () => {
       process.env.SWIMFLOW_AUTH_APP_ORIGIN = origin;
       expect(() => sender.assertReady()).toThrow(ServiceUnavailableException);
     }
+  });
+
+  it('never sends an email when its link would target an unauthorized environment', async () => {
+    const mock = jest.fn();
+    global.fetch = mock as typeof fetch;
+    process.env.API_CORS_ORIGIN = 'https://swim-flow-dash.vercel.app';
+    process.env.SWIMFLOW_AUTH_APP_ORIGIN =
+      'https://swim-flow-dash-staging.vercel.app';
+    expect(() => sender.assertReady()).toThrow(ServiceUnavailableException);
+    await expect(sender.sendReset(sample())).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('accepts an explicitly whitelisted HTTPS application origin', () => {
+    process.env.API_CORS_ORIGIN =
+      'https://another.example.invalid, https://swimflow.example.invalid';
+    expect(() => sender.assertReady()).not.toThrow();
   });
 
   it('sends a fixed reset link with token in URL fragment, not query', async () => {
