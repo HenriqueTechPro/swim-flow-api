@@ -32,6 +32,9 @@ Este procedimento usa:
   um único e-mail após aprovação. Nenhuma das operações modifica o hash
   da senha. O hash muda somente quando o administrador usa o link e define
   uma nova senha. Ao concluir, as sessões existentes são revogadas.
+- O remetente gratuito `onboarding@resend.dev` fica restrito ao próprio
+  e-mail de titularidade Resend, com identidade de administrador validada.
+  A API do Resend pode rejeitar o envio se a chave pertencer a outra conta.
 - Um pedido de e-mail aceito pelo Resend **não prova entrega**: verificar
   a caixa de entrada e o painel Resend.
 - Não executar o workflow antigo de *first admin invitation* para uma conta
@@ -90,8 +93,15 @@ workflow **RaiaNexo production — recover existing admin password (manual)**:
    `SWIMFLOW_PRODUCTION_DATABASE_URL`,
    `SWIMFLOW_PRODUCTION_DIRECT_URL`, `RAIANEXO_ADMIN_EMAIL`,
    `RAIANEXO_RESEND_API_KEY`, `RAIANEXO_RESEND_FROM_EMAIL`.
-   O valor do remetente precisa pertencer a domínio autorizado
-   no Resend e **não** pode ser `onboarding@resend.dev`.
+   Para remetentes de domínio próprio, o domínio precisa ser autorizado
+   na conta Resend. Para o teste administrativo sem domínio próprio,
+   o remetente `onboarding@resend.dev` só é permitido quando existir
+   também o Secret **`RAIANEXO_RESEND_OWNER_EMAIL`** contendo o e-mail
+   titular da conta Resend e esse valor for **idêntico** ao e-mail do
+   administrador configurado, depois confirmado no Neon.
+   Nunca colocar o titular como destinatário arbitrário digitado no
+   formulário; não habilitar testes com remetente gratuito para outros
+   administradores, clientes, convites ou recuperação pública.
 5. Abra o e-mail **somente no dispositivo do administrador**, confira que
    o domínio da URL é `swim-flow-dash.vercel.app`, e defina uma nova senha
    (12–72 bytes UTF-8). O token expira em **30 minutos**.
