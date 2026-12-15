@@ -14,9 +14,9 @@ describe('Control staging handshake', () => {
     const proof = sign(key, 'request', nonce, timestamp);
     expect(matches(proof, proof)).toBe(true);
     expect(matches(proof, sign(key, 'response', nonce, timestamp))).toBe(false);
-    expect(matches(proof, sign(key, 'request', 'b'.repeat(64), timestamp))).toBe(
-      false,
-    );
+    expect(
+      matches(proof, sign(key, 'request', 'b'.repeat(64), timestamp)),
+    ).toBe(false);
     expect(matches(proof, sign(key, 'request', nonce, '1797120000001'))).toBe(
       false,
     );
