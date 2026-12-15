@@ -1,9 +1,4 @@
-import {
-  matches,
-  parseKey,
-  sign,
-  validChallenge,
-} from './handshake-protocol';
+import { matches, parseKey, sign, validChallenge } from './handshake-protocol';
 import {
   ControlHandshakeController,
   stagingKey,
