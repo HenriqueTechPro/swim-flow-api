@@ -5,6 +5,7 @@ import { EnvModule } from '@/infra/env/env.module';
 import { HttpModule } from '@/infra/http/http.module';
 import { CryptographyModule } from '@/infra/cryptography/cryptography.module';
 import { AppController } from './app.controller';
+import { ControlHandshakeController } from '@/infra/control-integration/control-handshake.controller';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { AppController } from './app.controller';
     HttpModule,
     CryptographyModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, ControlHandshakeController],
   providers: [],
 })
 export class AppModule {}
